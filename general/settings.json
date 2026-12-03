@@ -1,4 +1,7 @@
 {
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/claude-dev-env/general/mods/m"
+  },
   "permissions": {
     "allow": [
       "Bash(git diff*)",
@@ -19,8 +22,5 @@
   },
   "model": "sonnet",
   "tui": "default",
-  "theme": "dark",
-  "env": {
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/claude-dev-env/general/mods/m"
-  }
+  "theme": "dark"
 }
