@@ -30,8 +30,8 @@
 #   claude.sh kite-lodz -p "hi"    extra args are passed straight through to claude
 #   claude.sh mw-backend1 --cwd /Users/lkujawia/projects/mw-backend1/api  override CWD inside container
 # Resolution matches up.sh: a bare name maps to ~/projects/<name>; anything path-like (., .., an
-# absolute path, or containing a slash) is used as the project dir directly. The container must
-# already be running — this script only execs into it (start it first with `d up <name>`).
+# absolute path, or containing a slash) is used as the project dir directly. If the container isn't
+# running, it's started first (same as `d up <name>`, minus the interactive shell) before execing in.
 set -euo pipefail
 
 ARG=""
@@ -58,7 +58,37 @@ command -v docker >/dev/null 2>&1 || { echo "error: docker not on PATH" >&2; exi
 [[ -f "$DEVCONTAINER_JSON" ]] || { echo "error: no .devcontainer/ in $PROJECT — is this a seeded/cloned project?" >&2; exit 1; }
 
 running() { [[ "$(docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" == "true" ]]; }
-running || { echo "error: container '$NAME' is not running — start it first with 'd up $ARG'" >&2; exit 1; }
+if ! running; then
+  echo "claude: container '$NAME' is not running — starting it (same as 'd up $ARG')" >&2
+  command -v devcontainer >/dev/null 2>&1 || { echo "error: 'devcontainer' CLI not on PATH (npm i -g @devcontainers/cli)" >&2; exit 1; }
+
+  # Precondition setup matches up.sh: devcontainer.json's mounts reference
+  # ${localEnv:CLAUDE_DEV_ENV} and ${localEnv:PROJECT_CONFIG_DIR}, so `devcontainer up` needs both
+  # exported or the mount source resolves empty. Resolve through this script's own symlink chain
+  # (it's meant to be symlinked onto PATH via `d`) so the config-repo path is the clone, not the bin dir.
+  SOURCE="${BASH_SOURCE[0]}"
+  while [[ -h "$SOURCE" ]]; do
+    DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+    SOURCE="$(readlink "$SOURCE")"
+    [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+  done
+  SELF="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  export CLAUDE_DEV_ENV="${CLAUDE_DEV_ENV:-$SELF}"
+
+  PROJECT_CONFIG_EMPTY="$HOME/.claude-project-config-empty"
+  mkdir -p "$PROJECT_CONFIG_EMPTY"
+  export PROJECT_CONFIG_DIR="${PROJECT_CONFIG_DIR:-$PROJECT_CONFIG_EMPTY}"
+
+  STATE="$HOME/claude-state/$NAME"
+  mkdir -p "$STATE/projects"
+  [[ -f "$STATE/claude.json" ]] || printf '{}\n' > "$STATE/claude.json"
+  mkdir -p "$HOME/claude-shots"
+
+  if ! out="$(devcontainer up --workspace-folder "$PROJECT" 2>&1)"; then
+    echo "$out" >&2
+    exit 1
+  fi
+fi
 
 # Every mount in these devcontainer.json files targets /home/<user>/..., so the remote user can be
 # read off any one of them without a per-tech lookup table.
