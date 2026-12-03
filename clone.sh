@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Runs on the HOST. Clones an existing GitHub repo into a project, injects the Claude env glue
-# (the tech template's .devcontainer/ + .claude/), starts its devcontainer, and drops you into a
-# shell inside where Claude Code is configured. The counterpart to seed.sh for repos that already
-# exist on GitHub — see docs/adr/0012 through 0018 for the clone-command decisions.
+# (the tech template's .devcontainer/ + .claude/), and starts its devcontainer where Claude Code
+# is configured. Unlike seed.sh/up.sh, it does NOT exec a shell into the container afterward —
+# clone's injected files are left uncommitted (see below) and worth reviewing on the host first;
+# run `d up <name>` (or `d up .` from the project dir) when ready to go in. The counterpart to
+# seed.sh for repos that already exist on GitHub — see docs/adr/0012 through 0018 for the
+# clone-command decisions.
 # Usage: clone.sh <tech> <url> [name] [--project-config <path>] [--project-config-target <rel-path>]
 #
 # Config repo location: derived from where this script lives and exported so the templates'
@@ -165,6 +168,6 @@ if command -v docker >/dev/null 2>&1 && docker inspect "$NAME" >/dev/null 2>&1; 
   fi
 fi
 
-# --- up + in ---
+# --- up (no auto-exec — see header comment) ---
 devcontainer up --workspace-folder "$PROJECT"
-exec devcontainer exec --workspace-folder "$PROJECT" bash
+echo "clone: container ready. Run 'd up $NAME' (or 'd up .' from $PROJECT) to open a shell in it."

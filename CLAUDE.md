@@ -74,10 +74,13 @@ sync unless the project has its own `.claude/` overrides.
 - **`clone`** (`clone.sh`): for a repo that already exists on GitHub. Clones it (keeping its own
   `.git`/history/remote), then injects the template's `.devcontainer/` (overwritten wholesale) and
   `.claude/` (merged, doesn't clobber other files) — **left uncommitted** so injected files never risk
-  being pushed upstream. Everything after that is identical to `seed`.
+  being pushed upstream. Then `devcontainer up`, but unlike `seed` it does **not** exec a shell in
+  afterward — the injected, uncommitted files are worth reviewing on the host first; run `d up <name>`
+  (or `d up .`) when ready to go in.
 
 Both are resumable: re-running with an existing project name skips scaffold/clone and just reconnects
-(`devcontainer up` + exec), matching `d up`'s behavior. `d up --rebuild` (or `cc --rebuild`) is the only
+(`devcontainer up`, `+ exec` for `seed`/`up` only — `clone` stops after `up`), matching `d up`'s behavior
+otherwise. `d up --rebuild` (or `cc --rebuild`) is the only
 path that re-syncs a project's stale `.devcontainer/` from its matching template (matched by `image`) and
 forces container recreation — needed because `devcontainer.json` values (mounts, `runArgs`, image,
 `containerEnv`) are baked at container-create time and a plain reconnect never picks up template changes.
