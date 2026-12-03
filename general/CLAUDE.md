@@ -4,6 +4,8 @@ When the user provides file paths, component names, or context about the codebas
 Do not re-search the codebase for schemas, files, or structures the user has already described. If a file
 isn't found on the first attempt, ask the user for the correct path instead of repeated glob/grep attempts.
 
+Be extremely concise. Sacrifice grammar for the sake of concision
+
 ## Screenshots
 
 When the user refers to a screenshot or image they took (e.g. "look at my screenshot", "my last
