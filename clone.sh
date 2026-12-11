@@ -136,12 +136,6 @@ if [[ -n "$PROJECT_CONFIG" ]]; then
   rm -rf "$TARGET_DIR/.claude"
   ln -s "$PROJECT_CONFIG/.claude" "$TARGET_DIR/.claude"
   echo "clone: linked .claude/ to project config at $PROJECT_CONFIG (in ${PROJECT_CONFIG_TARGET:-project root})"
-
-  # Optional post-link hook (docs/adr/0037): see seed.sh — lets the project config handle
-  # repo-specific follow-up a cloned repo's own tracked .claude/* convention may need.
-  if [[ -x "$PROJECT_CONFIG/post-link.sh" ]]; then
-    "$PROJECT_CONFIG/post-link.sh" "$PROJECT" "$TARGET_DIR"
-  fi
 fi
 
 # Persisted Claude state (§9). Mount targets must pre-exist; idempotent. Identical to seed.sh.
@@ -170,4 +164,12 @@ fi
 
 # --- up (no auto-exec — see header comment) ---
 devcontainer up --workspace-folder "$PROJECT"
+
+# Optional post-link hook (docs/adr/0037): see seed.sh — lets the project config handle
+# repo-specific follow-up a cloned repo's own tracked .claude/* convention may need. Runs inside
+# the container, not the host — see seed.sh's comment.
+if [[ -n "$PROJECT_CONFIG" && -x "$PROJECT_CONFIG/post-link.sh" ]]; then
+  devcontainer exec --workspace-folder "$PROJECT" -- "$PROJECT_CONFIG/post-link.sh" "$PROJECT" "$TARGET_DIR"
+fi
+
 echo "clone: container ready. Run 'd up $NAME' (or 'd up .' from $PROJECT) to open a shell in it."

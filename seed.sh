@@ -112,14 +112,6 @@ if [[ -n "$PROJECT_CONFIG" ]]; then
   rm -rf "$TARGET_DIR/.claude"
   ln -s "$PROJECT_CONFIG/.claude" "$TARGET_DIR/.claude"
   echo "seed: linked .claude/ to project config at $PROJECT_CONFIG (in ${PROJECT_CONFIG_TARGET:-project root})"
-
-  # Optional post-link hook (docs/adr/0037): project config can supply its own post-link.sh for
-  # repo-specific follow-up (e.g. a cloned repo that already tracks .claude/settings.json upstream
-  # needs `git update-index --skip-worktree` + a .git/info/exclude entry so the symlink doesn't
-  # show up as local changes). claude-dev-env doesn't know that convention — the project config does.
-  if [[ -x "$PROJECT_CONFIG/post-link.sh" ]]; then
-    "$PROJECT_CONFIG/post-link.sh" "$PROJECT" "$TARGET_DIR"
-  fi
 fi
 
 # Persisted Claude state (§9). Mount targets must pre-exist; idempotent.
@@ -150,6 +142,18 @@ if command -v docker >/dev/null 2>&1 && docker inspect "$NAME" >/dev/null 2>&1; 
   fi
 fi
 
-# --- up + in ---
+# --- up ---
 devcontainer up --workspace-folder "$PROJECT"
+
+# Optional post-link hook (docs/adr/0037): project config can supply its own post-link.sh for
+# repo-specific follow-up (e.g. a cloned repo that already tracks .claude/settings.json upstream
+# needs `git update-index --skip-worktree` + a .git/info/exclude entry so the symlink doesn't show
+# up as local changes). claude-dev-env doesn't know that convention — the project config does. Runs
+# inside the container (not the host) since PROJECT_CONFIG and PROJECT are both bind-mounted at the
+# same absolute path there too.
+if [[ -n "$PROJECT_CONFIG" && -x "$PROJECT_CONFIG/post-link.sh" ]]; then
+  devcontainer exec --workspace-folder "$PROJECT" -- "$PROJECT_CONFIG/post-link.sh" "$PROJECT" "$TARGET_DIR"
+fi
+
+# --- in ---
 exec devcontainer exec --workspace-folder "$PROJECT" bash
