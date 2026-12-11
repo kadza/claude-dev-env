@@ -20,7 +20,7 @@
     ],
     "blockReadsOutsideWorkingDirectories": false
   },
-  "model": "sonnet",
+  "model": "opus",
   "tui": "default",
   "theme": "dark"
 }
